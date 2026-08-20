@@ -1,0 +1,59 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Product context
+
+TaskOne is a multi-tenant web app for planning/organizing tasks and subtasks in manufacturing environments (target: manufacturing SMBs, 5–100 employees, multiple fab processes). It's a scalable rebuild of a client's existing Microsoft Access app ("Task Manager") — treat that app's logic as the functional spec, not the target architecture. Pricing is per-module subscription, not per-seat, so data/entitlement models should key off tenant+module, not user licenses.
+
+**`requis.pdf`** (repo root) is the client's working requirements doc: short-term scope (admin/viewer roles, task+subtask CRUD, a kiosk-style "viewer" mode for a shop-floor screen with no mouse/keyboard), the legacy Access schema (`tbl_Tasks` = jobs, `tbl_Operations` = subtasks, each subtask carrying independent `Active`/`State`/`Status` flags), and the job workflow it encodes. Read it before implementing task/operation domain logic. The user has said explicitly it is **not final** — expect table relations, fields, and even whole mechanisms (e.g. the `TopLevel` dependency chain) to be reworked for scalability rather than copied as-is.
+
+## ⚠️ This is not the Next.js you know
+
+This project pins `next@16.2.6`, a version well ahead of your training data — APIs, conventions, and file structure may differ from what you expect. Before writing or modifying any App Router code, **read the relevant guide in `node_modules/next/dist/docs/`** (organized as `01-app`, `02-pages`, `03-architecture`, `04-community`). Heed any deprecation notices you find there. Docs files also carry inline "AI agent hint" comments pointing to specific pages for specific tasks (e.g. slow client-side navigation) — follow those pointers rather than relying on memorized Next.js behavior.
+
+## Commands
+
+This is an npm workspaces + Turborepo monorepo. Run commands from the repo root; Turbo fans them out to each workspace.
+
+```bash
+npm install          # install all workspace dependencies
+npm run dev           # turbo dev  — starts apps/web on its Next.js dev server
+npm run build          # turbo build
+npm run lint            # turbo lint  (eslint, flat config, "onlyWarn" — nothing fails the build)
+npm run format           # turbo format  (prettier --write, tailwind class sorting)
+npm run typecheck         # turbo typecheck  (tsc --noEmit per workspace)
+```
+
+There is no test runner configured anywhere in the repo (no test script, no Jest/Vitest/Playwright config). Don't assume one exists.
+
+To work on a single workspace directly, `cd` into it and run its own script (e.g. `cd apps/web && npm run typecheck`), or use Turbo filtering: `npx turbo build --filter=web`.
+
+### Adding shadcn/ui components
+
+Components must be added from `apps/web` so they land in the shared `ui` package:
+
+```bash
+pnpm dlx shadcn@latest add button -c apps/web
+```
+
+This places generated components in `packages/ui/src/components` regardless of which app the command was run from. Import them in apps via `@workspace/ui/components/<name>`.
+
+## Architecture
+
+Turborepo monorepo, npm workspaces (`apps/*`, `packages/*`).
+
+- **`apps/web`** — the Next.js App Router application. Currently a single-page scaffold (`app/layout.tsx`, `app/page.tsx`). Route-level code (pages, layouts, route handlers) lives here; it consumes shared UI from `@workspace/ui` rather than duplicating it.
+- **`packages/ui`** (`@workspace/ui`) — the shared component library, structured as its own shadcn/ui install (has its own `components.json`, `postcss.config.mjs`, Tailwind entry at `src/styles/globals.css`). Exports are subpath-based (see `packages/ui/package.json` `exports` map): `@workspace/ui/components/*`, `@workspace/ui/hooks/*`, `@workspace/ui/lib/*`, `@workspace/ui/globals.css`. New shadcn components always get generated into this package (see above), never directly inside `apps/web`.
+- **`packages/eslint-config`** / **`packages/typescript-config`** — shared, non-buildable config packages. `eslint-config` exposes flat configs (`base.js`, `next.js`, `react-internal.js`) consumed as `@workspace/eslint-config/*`; `typescript-config` exposes `base.json` / `nextjs.json` / `react-library.json` consumed as `@workspace/typescript-config/*`. Each app/package's own `eslint.config.js` / `tsconfig.json` just re-exports/extends one of these — check the shared file, not the local one, when changing lint or TS rules repo-wide.
+
+Two `components.json` files exist (`apps/web/components.json` and `packages/ui/components.json`) because `packages/ui` is a self-contained shadcn project; both point their `tailwind.css` at `packages/ui/src/styles/globals.css`, the single source of Tailwind config/tokens for the whole repo. Both apps use `iconLibrary: "phosphor"` (`@phosphor-icons/react`) and the `base-luma` shadcn style — stay consistent with these when adding UI.
+
+`apps/web/next.config.ts` sets `transpilePackages: ["@workspace/ui"]`, which is required for the app to consume the workspace UI package's TypeScript/JSX sources directly (no separate build step for `packages/ui`).
+
+Theming is handled by `next-themes`; `apps/web/components/theme-provider.tsx` wraps it and also wires a global `d` keyboard shortcut to toggle light/dark (ignored while typing in an input/textarea/select/contentEditable).
+
+## Conventions
+
+- No semicolons, double quotes, 2-space indent, `es5` trailing commas (see `.prettierrc`). Prettier runs with `prettier-plugin-tailwindcss` for class sorting, and treats `cn`/`cva` calls as class-sorting targets.
+- ESLint is flat-config (ESLint 9 / `typescript-eslint`), extended per-workspace from `@workspace/eslint-config`; the repo-wide rule set uses `eslint-plugin-only-warn`, so lint issues surface as warnings, not errors.
