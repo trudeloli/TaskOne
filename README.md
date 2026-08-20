@@ -1,21 +1,65 @@
-# shadcn/ui monorepo template
+# TaskOne
 
-This is a Next.js monorepo template with shadcn/ui.
+Application web multi-tenant pour planifier, organiser et afficher des tâches et sous-tâches en environnement manufacturier.
 
-## Adding components
+## À propos
 
-To add components to your app, run the following command at the root of your `web` app:
+TaskOne est une reconstruction évolutive de **Task Manager**, l'outil interne du client actuellement bâti sur Microsoft Access. L'objectif est d'en généraliser la logique pour en faire une application scalable, destinée aux PME manufacturières (5 à 100 employés, plusieurs procédés de fabrication) — Norcoption étant le client de référence.
+
+Le modèle d'affaires vise des abonnements vendus par module plutôt que par utilisateur.
+
+Les exigences détaillées (scope court-terme, schéma hérité de Task Manager, workflow des jobs) sont documentées dans [`requis.pdf`](./requis.pdf) — un document de travail du client, appelé à évoluer.
+
+## État du projet
+
+🚧 **Phase de fondation** — le monorepo est en place, mais aucune logique métier (tâches, sous-tâches, multi-tenant) n'est encore développée.
+
+- [x] Monorepo Turborepo + npm workspaces
+- [x] `apps/web` — squelette Next.js avec `@workspace/ui` (shadcn/ui) et thème clair/sombre
+- [x] `apps/api` — squelette NestJS, aligné sur la config partagée (ESLint/TypeScript/Prettier)
+- [x] Pipeline `build` / `lint` / `format` / `typecheck` / `test` unifié via Turbo
+- [ ] Modèle de données (Tasks / Operations, multi-tenant)
+- [ ] Authentification et rôles (admin / viewer)
+- [ ] Mode viewer (affichage kiosque atelier)
+- [ ] CRUD tâches et sous-tâches
+
+## Stack technique
+
+- **Frontend** — Next.js 16 (App Router), React 19, Tailwind CSS 4, shadcn/ui (style `base-luma`, icônes Phosphor)
+- **Backend** — NestJS 11
+- **Monorepo** — Turborepo, npm workspaces
+- **Langage** — TypeScript partout
+
+## Structure
+
+```
+apps/
+  web/      # frontend Next.js
+  api/      # backend NestJS
+packages/
+  ui/                 # composants partagés (@workspace/ui)
+  eslint-config/       # config ESLint partagée
+  typescript-config/   # config TypeScript partagée
+```
+
+## Démarrage
 
 ```bash
-pnpm dlx shadcn@latest add button -c apps/web
+npm install
+npm run dev          # démarre apps/web et apps/api
 ```
 
-This will place the ui components in the `packages/ui/src/components` directory.
+Autres commandes (voir [`CLAUDE.md`](./CLAUDE.md) pour le détail) :
 
-## Using components
-
-To use the components in your app, import them from the `ui` package.
-
-```tsx
-import { Button } from "@workspace/ui/components/button";
+```bash
+npm run build
+npm run lint
+npm run format
+npm run typecheck
+npm run test
 ```
+
+## Documentation
+
+- [`requis.pdf`](./requis.pdf) — exigences fonctionnelles et schéma hérité de Task Manager (document de travail, non final)
+- [`CLAUDE.md`](./CLAUDE.md) — contexte technique et conventions du repo, à l'intention des sessions Claude Code
