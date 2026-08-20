@@ -23,9 +23,10 @@ npm run build          # turbo build
 npm run lint            # turbo lint  (eslint, flat config, "onlyWarn" — nothing fails the build)
 npm run format           # turbo format  (prettier --write, tailwind class sorting)
 npm run typecheck         # turbo typecheck  (tsc --noEmit per workspace)
+npm run test           # turbo test  (currently only apps/api has tests — Jest)
 ```
 
-There is no test runner configured anywhere in the repo (no test script, no Jest/Vitest/Playwright config). Don't assume one exists.
+`apps/api` has a Jest test suite (`npm test`, `test:e2e`, `test:cov` from within `apps/api`, or `npm run test` from the root via Turbo). `apps/web`/`packages/ui` have none yet.
 
 To work on a single workspace directly, `cd` into it and run its own script (e.g. `cd apps/web && npm run typecheck`), or use Turbo filtering: `npx turbo build --filter=web`.
 
@@ -34,7 +35,7 @@ To work on a single workspace directly, `cd` into it and run its own script (e.g
 Components must be added from `apps/web` so they land in the shared `ui` package:
 
 ```bash
-pnpm dlx shadcn@latest add button -c apps/web
+npx shadcn@latest add button -c apps/web
 ```
 
 This places generated components in `packages/ui/src/components` regardless of which app the command was run from. Import them in apps via `@workspace/ui/components/<name>`.
@@ -44,6 +45,7 @@ This places generated components in `packages/ui/src/components` regardless of w
 Turborepo monorepo, npm workspaces (`apps/*`, `packages/*`).
 
 - **`apps/web`** — the Next.js App Router application. Currently a single-page scaffold (`app/layout.tsx`, `app/page.tsx`). Route-level code (pages, layouts, route handlers) lives here; it consumes shared UI from `@workspace/ui` rather than duplicating it.
+- **`apps/api`** — NestJS backend (standard `nest new` scaffold, largely unmodified so far: `src/{app.module,app.controller,app.service,main}.ts`). Runs on port `8000` (see `apps/api/.env.example`). Uses the same shared `@workspace/eslint-config`/`@workspace/typescript-config` as the rest of the repo, with NestJS-specific additions layered on top (decorator support, `tseslint.configs.recommendedTypeChecked` for stricter type-aware linting).
 - **`packages/ui`** (`@workspace/ui`) — the shared component library, structured as its own shadcn/ui install (has its own `components.json`, `postcss.config.mjs`, Tailwind entry at `src/styles/globals.css`). Exports are subpath-based (see `packages/ui/package.json` `exports` map): `@workspace/ui/components/*`, `@workspace/ui/hooks/*`, `@workspace/ui/lib/*`, `@workspace/ui/globals.css`. New shadcn components always get generated into this package (see above), never directly inside `apps/web`.
 - **`packages/eslint-config`** / **`packages/typescript-config`** — shared, non-buildable config packages. `eslint-config` exposes flat configs (`base.js`, `next.js`, `react-internal.js`) consumed as `@workspace/eslint-config/*`; `typescript-config` exposes `base.json` / `nextjs.json` / `react-library.json` consumed as `@workspace/typescript-config/*`. Each app/package's own `eslint.config.js` / `tsconfig.json` just re-exports/extends one of these — check the shared file, not the local one, when changing lint or TS rules repo-wide.
 
@@ -51,9 +53,15 @@ Two `components.json` files exist (`apps/web/components.json` and `packages/ui/c
 
 `apps/web/next.config.ts` sets `transpilePackages: ["@workspace/ui"]`, which is required for the app to consume the workspace UI package's TypeScript/JSX sources directly (no separate build step for `packages/ui`).
 
+`turbo.json`'s `build` task caches both `.next/**` (apps/web) and `dist/**` (apps/api) outputs.
+
 Theming is handled by `next-themes`; `apps/web/components/theme-provider.tsx` wraps it and also wires a global `d` keyboard shortcut to toggle light/dark (ignored while typing in an input/textarea/select/contentEditable).
 
 ## Conventions
 
 - No semicolons, double quotes, 2-space indent, `es5` trailing commas (see `.prettierrc`). Prettier runs with `prettier-plugin-tailwindcss` for class sorting, and treats `cn`/`cva` calls as class-sorting targets.
 - ESLint is flat-config (ESLint 9 / `typescript-eslint`), extended per-workspace from `@workspace/eslint-config`; the repo-wide rule set uses `eslint-plugin-only-warn`, so lint issues surface as warnings, not errors.
+
+## Workflow
+
+Feature branches merged into `main` via PR — not direct commits to `main` — for anything touching business logic or the data model. Trivial changes (config, docs, typos) can go straight to `main`. Once the repo is linked to Vercel, this also gets each branch a preview deployment to test against before merging.
