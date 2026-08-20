@@ -1,0 +1,25 @@
+# CLAUDE.md — apps/api
+
+Scoped guidance for the NestJS backend. See the [repo-root CLAUDE.md](../../CLAUDE.md) for monorepo-wide commands, conventions, product context, and architecture overview.
+
+## Prisma
+
+Client generator output is `src/generated/prisma` (custom TS-source generator, gitignored). `PrismaService` (`src/prisma/prisma.service.ts`) wraps `PrismaClient` with the `PrismaPg` driver adapter and implements `OnModuleInit`/`OnModuleDestroy` (`$connect`/`$disconnect`); `main.ts` calls `app.enableShutdownHooks()` so destroy actually fires.
+
+**Gotcha:** after any `prisma/schema.prisma` change, run `npx prisma generate` explicitly. `prisma migrate dev` did not reliably regenerate the client in this setup (custom TS-source generator output + `prisma.config.ts`) — a stale client silently throws `PrismaClientKnownRequestError: table does not exist` at runtime rather than failing typecheck.
+
+## Auth
+
+`src/auth/auth.ts` exports the `better-auth` server instance — email+password, the `organization` plugin (this is the multi-tenant model: organization = tenant), Prisma adapter — wired into Nest via `@thallesp/nestjs-better-auth`'s `AuthModule.forRoot({ auth })` in `app.module.ts`. Routes mount at `/api/auth/*`. **The global `AuthGuard` protects every route by default** — new controllers/routes need `@AllowAnonymous()` (see `AppController`) to be public, `@OptionalAuth()` for session-if-present, or nothing for session-required. `main.ts` needs `bodyParser: false` in `NestFactory.create()` for this to work.
+
+`auth.ts` loads `.env.local` itself via `dotenv` (`config({ path: ".env.local", quiet: true })`) before constructing anything, independent of `ConfigModule` — static imports evaluate before `app.module.ts`'s own body runs, so `ConfigModule.forRoot()` hasn't loaded env vars yet by the time `auth.ts` needs them. Don't refactor this to use `ConfigService` without accounting for that ordering.
+
+`trustedOrigins` in `auth.ts` (from `WEB_URL`) is what makes better-auth accept cross-origin requests from `apps/web` at all; without a matching `Origin` header, state-changing routes 403 with `MISSING_OR_NULL_ORIGIN`. The cross-origin cookie round-trip (apps/web:3000 ↔ apps/api:8000) is verified working in a real browser, not just curl — see `apps/web/CLAUDE.md` for the client side.
+
+Required env vars (`.env.local`, gitignored via `.env*.local` at repo root): `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `WEB_URL`, `PORT`. `.env.example` has placeholders.
+
+## Testing
+
+**Gotcha:** `test`/`test:cov`/`test:watch`/`test:e2e` scripts all run with `cross-env NODE_OPTIONS=--experimental-vm-modules` — required because `@thallesp/nestjs-better-auth` ships ESM-only (no CJS build) and Prisma 7's client engine dynamically `import()`s its WASM query compiler; both break under Jest's default CJS transform otherwise.
+
+`e2e` config lives at `test/jest-e2e.json` (separate from `package.json`'s `jest` block for unit tests) — both need the `moduleNameMapper` for `.js`-suffixed relative imports (Prisma 7's generated client uses NodeNext-style specifiers `ts-jest` doesn't resolve by default) and the VM-modules flag above; keep them in sync if either changes.

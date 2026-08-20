@@ -3,6 +3,8 @@ import { AppController } from "./app.controller"
 import { AppService } from "./app.service"
 import { ConfigModule } from "@nestjs/config"
 import { PrismaModule } from './prisma/prisma.module';
+import { AuthModule } from "@thallesp/nestjs-better-auth"
+import { auth } from "./auth/auth"
 
 @Module({
   imports: [
@@ -11,6 +13,7 @@ import { PrismaModule } from './prisma/prisma.module';
       envFilePath: ".env.local",
     }),
     PrismaModule,
+    AuthModule.forRoot({ auth }),
   ],
   controllers: [AppController],
   providers: [AppService],

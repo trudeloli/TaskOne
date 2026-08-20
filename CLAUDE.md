@@ -8,10 +8,6 @@ TaskOne is a multi-tenant web app for planning/organizing tasks and subtasks in 
 
 **`requis.pdf`** (repo root) is the client's working requirements doc: short-term scope (admin/viewer roles, task+subtask CRUD, a kiosk-style "viewer" mode for a shop-floor screen with no mouse/keyboard), the legacy Access schema (`tbl_Tasks` = jobs, `tbl_Operations` = subtasks, each subtask carrying independent `Active`/`State`/`Status` flags), and the job workflow it encodes. Read it before implementing task/operation domain logic. The user has said explicitly it is **not final** — expect table relations, fields, and even whole mechanisms (e.g. the `TopLevel` dependency chain) to be reworked for scalability rather than copied as-is.
 
-## ⚠️ This is not the Next.js you know
-
-This project pins `next@16.2.6`, a version well ahead of your training data — APIs, conventions, and file structure may differ from what you expect. Before writing or modifying any App Router code, **read the relevant guide in `node_modules/next/dist/docs/`** (organized as `01-app`, `02-pages`, `03-architecture`, `04-community`). Heed any deprecation notices you find there. Docs files also carry inline "AI agent hint" comments pointing to specific pages for specific tasks (e.g. slow client-side navigation) — follow those pointers rather than relying on memorized Next.js behavior.
-
 ## Commands
 
 This is an npm workspaces + Turborepo monorepo. Run commands from the repo root; Turbo fans them out to each workspace.
@@ -26,7 +22,7 @@ npm run typecheck         # turbo typecheck  (tsc --noEmit per workspace)
 npm run test           # turbo test  (currently only apps/api has tests — Jest)
 ```
 
-`apps/api` has a Jest test suite (`npm test`, `test:e2e`, `test:cov` from within `apps/api`, or `npm run test` from the root via Turbo). `apps/web`/`packages/ui` have none yet.
+Only `apps/api` has tests so far (Jest) — see `apps/api/CLAUDE.md` for its test-config gotchas.
 
 To work on a single workspace directly, `cd` into it and run its own script (e.g. `cd apps/web && npm run typecheck`), or use Turbo filtering: `npx turbo build --filter=web`.
 
@@ -44,8 +40,8 @@ This places generated components in `packages/ui/src/components` regardless of w
 
 Turborepo monorepo, npm workspaces (`apps/*`, `packages/*`).
 
-- **`apps/web`** — the Next.js App Router application. Currently a single-page scaffold (`app/layout.tsx`, `app/page.tsx`). Route-level code (pages, layouts, route handlers) lives here; it consumes shared UI from `@workspace/ui` rather than duplicating it.
-- **`apps/api`** — NestJS backend (standard `nest new` scaffold, largely unmodified so far: `src/{app.module,app.controller,app.service,main}.ts`). Runs on port `8000` (see `apps/api/.env.example`). Uses the same shared `@workspace/eslint-config`/`@workspace/typescript-config` as the rest of the repo, with NestJS-specific additions layered on top (decorator support, `tseslint.configs.recommendedTypeChecked` for stricter type-aware linting).
+- **`apps/web`** — the Next.js App Router application (port `3000`). Route-level code (pages, layouts, route handlers) lives here; consumes shared UI from `@workspace/ui`. See **[`apps/web/CLAUDE.md`](apps/web/CLAUDE.md)** for the Next.js version warning, the better-auth client, and its gotchas.
+- **`apps/api`** — NestJS backend (port `8000`), Prisma (Postgres) + better-auth (email/password, `organization` plugin — this is the multi-tenant model). Uses the same shared `@workspace/eslint-config`/`@workspace/typescript-config` as the rest of the repo, with NestJS-specific additions layered on top (decorator support, `tseslint.configs.recommendedTypeChecked` for stricter type-aware linting). See **[`apps/api/CLAUDE.md`](apps/api/CLAUDE.md)** for Prisma/auth/testing details and gotchas.
 - **`packages/ui`** (`@workspace/ui`) — the shared component library, structured as its own shadcn/ui install (has its own `components.json`, `postcss.config.mjs`, Tailwind entry at `src/styles/globals.css`). Exports are subpath-based (see `packages/ui/package.json` `exports` map): `@workspace/ui/components/*`, `@workspace/ui/hooks/*`, `@workspace/ui/lib/*`, `@workspace/ui/globals.css`. New shadcn components always get generated into this package (see above), never directly inside `apps/web`.
 - **`packages/eslint-config`** / **`packages/typescript-config`** — shared, non-buildable config packages. `eslint-config` exposes flat configs (`base.js`, `next.js`, `react-internal.js`) consumed as `@workspace/eslint-config/*`; `typescript-config` exposes `base.json` / `nextjs.json` / `react-library.json` consumed as `@workspace/typescript-config/*`. Each app/package's own `eslint.config.js` / `tsconfig.json` just re-exports/extends one of these — check the shared file, not the local one, when changing lint or TS rules repo-wide.
 
@@ -56,6 +52,8 @@ Two `components.json` files exist (`apps/web/components.json` and `packages/ui/c
 `turbo.json`'s `build` task caches both `.next/**` (apps/web) and `dist/**` (apps/api) outputs.
 
 Theming is handled by `next-themes`; `apps/web/components/theme-provider.tsx` wraps it and also wires a global `d` keyboard shortcut to toggle light/dark (ignored while typing in an input/textarea/select/contentEditable).
+
+Required env vars live per-workspace (`apps/api/.env.local`, `apps/web/.env.local`), gitignored via `.env*.local` at repo root; see each workspace's `CLAUDE.md` for the exact list.
 
 ## Conventions
 

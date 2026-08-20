@@ -18,15 +18,17 @@ Les exigences détaillées (scope court-terme, schéma hérité de Task Manager,
 - [x] `apps/web` — squelette Next.js avec `@workspace/ui` (shadcn/ui) et thème clair/sombre
 - [x] `apps/api` — squelette NestJS, aligné sur la config partagée (ESLint/TypeScript/Prettier)
 - [x] Pipeline `build` / `lint` / `format` / `typecheck` / `test` unifié via Turbo
-- [ ] Modèle de données (Tasks / Operations, multi-tenant)
-- [ ] Authentification et rôles (admin / viewer)
+- [x] Base de données (Postgres + Prisma) branchée sur `apps/api`
+- [x] Authentification (better-auth, email + mot de passe) et multi-tenant (plugin `organization`)
+- [ ] Rôles applicatifs (admin / viewer) et permissions
+- [ ] Modèle de données Tasks / Operations
 - [ ] Mode viewer (affichage kiosque atelier)
 - [ ] CRUD tâches et sous-tâches
 
 ## Stack technique
 
 - **Frontend** — Next.js 16 (App Router), React 19, Tailwind CSS 4, shadcn/ui (style `base-luma`, icônes Phosphor)
-- **Backend** — NestJS 11
+- **Backend** — NestJS 11, Prisma 7 (Postgres), better-auth (email + mot de passe, plugin `organization`)
 - **Monorepo** — Turborepo, npm workspaces
 - **Langage** — TypeScript partout
 
