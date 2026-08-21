@@ -1,4 +1,8 @@
 export function getTenantSlug(): string | null {
+  if (typeof window === "undefined") {
+    return null
+  }
+
   const host = window.location.host
   const rootDomain = process.env.NEXT_PUBLIC_APP_DOMAIN
 

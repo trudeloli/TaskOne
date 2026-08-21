@@ -10,6 +10,12 @@ This project pins `next@16.2.6`, a version well ahead of your training data — 
 
 `lib/auth-client.ts` is the better-auth client (`better-auth/react` + `organizationClient`), pointed at `NEXT_PUBLIC_API_URL` (env var, see `.env.local`) with `fetchOptions: { credentials: "include" }` for cross-origin cookies against `apps/api` — this round-trip is verified working (cookie set + read back via `/api/auth/get-session`) in a real browser. See `apps/api/CLAUDE.md` for the server side (guard behavior, `trustedOrigins`, required env vars).
 
+Required env vars (`.env.local`): `NEXT_PUBLIC_API_URL` (the API origin above) and `NEXT_PUBLIC_APP_DOMAIN` (the root domain tenant subdomains sit under, e.g. `localhost:3000` — used by `lib/tenant.ts`'s `getTenantSlug()`).
+
 ## Gotchas
 
 **`tsconfig.json` sets `declaration: false` / `declarationMap: false`**, overriding the shared `@workspace/typescript-config/base.json`. Even with `noEmit: true`, `tsc` still validates that every exported type can be named for a declaration file — better-auth's inferred client type (with plugins) is too complex, throwing TS2742. Apps don't produce consumable declarations anyway, so this is safe; don't remove the override without checking new complex-inferred-type exports first.
+
+**Gotcha:** browser-only APIs (`window`, `document`, `localStorage`) called directly in a Client Component's render body — not inside a handler or `useEffect` — crash SSR, since Client Components still render server-side for the initial HTML. `lib/tenant.ts`'s `getTenantSlug()` guards with `typeof window === "undefined"`; reuse that pattern for any new browser-API helper that might get called from a render body, not just event handlers.
+
+better-auth's react client auto-generates a `use${Capitalize(atomKey)}` hook for every atom a plugin exposes — the `organization` plugin's `activeOrganization` atom is `authClient.useActiveOrganization()`, `listOrganizations` is `useListOrganizations()`, etc. No wiring needed; check `node_modules/better-auth/dist/plugins/<plugin>/client.d.mts` for the atom names when adding auth-related UI.
