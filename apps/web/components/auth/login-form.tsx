@@ -1,8 +1,10 @@
 "use client"
 
-import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { useState } from "react"
 
+import { authClient } from "@/lib/auth-client"
+import { getTenantSlug } from "@/lib/tenant"
 import { Button } from "@workspace/ui/components/button"
 import { Card, CardContent } from "@workspace/ui/components/card"
 import {
@@ -14,8 +16,6 @@ import {
 } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import { cn } from "@workspace/ui/lib/utils"
-import { authClient } from "@/lib/auth-client"
-import { getTenantSlug } from "@/lib/tenant"
 
 export function LoginForm({
   className,
@@ -60,8 +60,7 @@ export function LoginForm({
       return
     }
 
-    const { data: session, error: sessionError } =
-      await authClient.getSession()
+    const { data: session, error: sessionError } = await authClient.getSession()
     if (sessionError || !session) {
       setPending(false)
       setError("Unable to validate session.")

@@ -1,0 +1,31 @@
+{
+  "projectId": "6cf436c4-866b-445b-9559-bb10602eb54b",
+  "pkg": "@workspace/ui",
+  "globalName": "TaskOneUI",
+  "shape": "package",
+  "tsconfig": "tsconfig.json",
+  "cssEntry": ".ds-compiled.css",
+  "readmeHeader": ".design-sync/conventions.md",
+  "dtsPropsFor": {
+    "Avatar": "children?: React.ReactNode;\n  size?: \"default\" | \"sm\" | \"lg\";\n  className?: string;",
+    "Button": "variant?: \"default\" | \"outline\" | \"secondary\" | \"ghost\" | \"destructive\" | \"link\";\n  size?: \"default\" | \"xs\" | \"sm\" | \"lg\" | \"icon\" | \"icon-xs\" | \"icon-sm\" | \"icon-lg\";\n  disabled?: boolean;\n  children?: React.ReactNode;\n  className?: string;\n  onClick?: (event: React.MouseEvent) => void;",
+    "Card": "size?: \"default\" | \"sm\";\n  children?: React.ReactNode;\n  className?: string;",
+    "DropdownMenu": "defaultOpen?: boolean;\n  open?: boolean;\n  onOpenChange?: (open: boolean) => void;\n  modal?: boolean;\n  children?: React.ReactNode;",
+    "Field": "orientation?: \"vertical\" | \"horizontal\" | \"responsive\";\n  children?: React.ReactNode;\n  className?: string;",
+    "Input": "type?: string;\n  placeholder?: string;\n  disabled?: boolean;\n  required?: boolean;\n  value?: string;\n  defaultValue?: string;\n  onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;\n  className?: string;",
+    "Label": "children?: React.ReactNode;\n  htmlFor?: string;\n  className?: string;",
+    "Separator": "orientation?: \"horizontal\" | \"vertical\";\n  className?: string;",
+    "Sheet": "// Renders no HTML itself — must contain a SheetTrigger + SheetContent.\n  open?: boolean;\n  defaultOpen?: boolean;\n  onOpenChange?: (open: boolean) => void;\n  modal?: boolean;\n  children?: React.ReactNode;",
+    "Sidebar": "// Must be rendered inside a SidebarProvider (see SidebarProvider).\n  side?: \"left\" | \"right\";\n  variant?: \"sidebar\" | \"floating\" | \"inset\";\n  collapsible?: \"offcanvas\" | \"icon\" | \"none\";\n  children?: React.ReactNode;\n  className?: string;",
+    "SidebarProvider": "defaultOpen?: boolean;\n  open?: boolean;\n  onOpenChange?: (open: boolean) => void;\n  children?: React.ReactNode;\n  className?: string;",
+    "Skeleton": "className?: string;",
+    "Tooltip": "// Renders no HTML itself — must contain a TooltipTrigger + TooltipContent, wrapped in a TooltipProvider.\n  defaultOpen?: boolean;\n  open?: boolean;\n  onOpenChange?: (open: boolean) => void;\n  children?: React.ReactNode;"
+  },
+  "overrides": {
+    "Button": { "cardMode": "column" },
+    "DropdownMenu": { "cardMode": "single", "viewport": "420x420" },
+    "Sheet": { "cardMode": "single", "viewport": "480x520" },
+    "Sidebar": { "cardMode": "single", "viewport": "640x460" },
+    "Tooltip": { "cardMode": "single", "viewport": "320x180" }
+  }
+}
