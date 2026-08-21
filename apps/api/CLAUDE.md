@@ -14,7 +14,9 @@ Client generator output is `src/generated/prisma` (custom TS-source generator, g
 
 `auth.ts` loads `.env.local` itself via `dotenv` (`config({ path: ".env.local", quiet: true })`) before constructing anything, independent of `ConfigModule` — static imports evaluate before `app.module.ts`'s own body runs, so `ConfigModule.forRoot()` hasn't loaded env vars yet by the time `auth.ts` needs them. Don't refactor this to use `ConfigService` without accounting for that ordering.
 
-`trustedOrigins` in `auth.ts` (from `WEB_URL`) is what makes better-auth accept cross-origin requests from `apps/web` at all; without a matching `Origin` header, state-changing routes 403 with `MISSING_OR_NULL_ORIGIN`. The cross-origin cookie round-trip (apps/web:3000 ↔ apps/api:8000) is verified working in a real browser, not just curl — see `apps/web/CLAUDE.md` for the client side.
+`trustedOrigins` in `auth.ts` is `[WEB_URL, "<scheme>://*.<host>"]` — tenant is resolved via URL subdomain (e.g. `norcoption.localhost:3000`, see `apps/web/lib/tenant.ts`). **Gotcha:** `@thallesp/nestjs-better-auth`'s automatic CORS doesn't support wildcard origins on the Express adapter (only Fastify) — it's disabled (`disableTrustedOriginsCors: true` in `app.module.ts`) and replaced with manual `app.enableCors()` in `main.ts` using a small glob-to-regex matcher.
+
+**Gotcha:** a tenant subdomain (`norcoption.localhost`) is a different *site* than bare `localhost` for `SameSite=Lax` cookies — the session cookie silently won't be sent on the request right after sign-in (fails with generic `{code:"UNAUTHORIZED"}`, not a CORS error). Fixed via `auth.ts`'s `advanced: { useSecureCookies: true, crossSubDomainCookies: { enabled: true }, defaultCookieAttributes: { sameSite: "none", secure: true } }` — Chrome treats `*.localhost` as a secure context even over plain http, so this works in dev without HTTPS.
 
 Required env vars (`.env.local`, gitignored via `.env*.local` at repo root): `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `WEB_URL`, `PORT`. `.env.example` has placeholders.
 

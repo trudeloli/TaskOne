@@ -13,7 +13,7 @@ import { auth } from "./auth/auth"
       envFilePath: ".env.local",
     }),
     PrismaModule,
-    AuthModule.forRoot({ auth }),
+    AuthModule.forRoot({ auth, disableTrustedOriginsCors: true }),
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -26,6 +26,8 @@ Only `apps/api` has tests so far (Jest) — see `apps/api/CLAUDE.md` for its tes
 
 To work on a single workspace directly, `cd` into it and run its own script (e.g. `cd apps/web && npm run typecheck`), or use Turbo filtering: `npx turbo build --filter=web`.
 
+**Gotcha:** if `apps/web`'s dev server is already running, root `npm run dev` fails the *entire* Turbo run on the port conflict and kills the already-running `apps/api` dev process too (not just `web`). To restart one workspace, run its script directly (e.g. `cd apps/api && npm run dev`) rather than the root command.
+
 ### Adding shadcn/ui components
 
 Components must be added from `apps/web` so they land in the shared `ui` package:

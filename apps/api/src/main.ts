@@ -1,8 +1,37 @@
 import { NestFactory } from "@nestjs/core"
 import { AppModule } from "./app.module"
+import { auth } from "./auth/auth"
+
+function isTrustedOrigin(origin: string, patterns: string[]) {
+  return patterns.some((pattern) => {
+    const regex = new RegExp(
+      `^${pattern
+        .split("*")
+        .map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+        .join(".*")}$`
+    )
+    return regex.test(origin)
+  })
+}
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bodyParser: false })
+
+  const trustedOrigins = Array.isArray(auth.options.trustedOrigins)
+    ? auth.options.trustedOrigins
+    : []
+  app.enableCors({
+    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+      if (!origin || isTrustedOrigin(origin, trustedOrigins)) {
+        callback(null, true)
+      } else {
+        callback(new Error("Not allowed by CORS"))
+      }
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    credentials: true,
+  })
+
   app.enableShutdownHooks()
   await app.listen(process.env.PORT ?? 8000)
   console.log(
