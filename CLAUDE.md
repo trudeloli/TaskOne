@@ -47,6 +47,8 @@ Turborepo monorepo, npm workspaces (`apps/*`, `packages/*`).
 
 Two `components.json` files exist (`apps/web/components.json` and `packages/ui/components.json`) because `packages/ui` is a self-contained shadcn project; both point their `tailwind.css` at `packages/ui/src/styles/globals.css`, the single source of Tailwind config/tokens for the whole repo. Both apps use `iconLibrary: "phosphor"` (`@phosphor-icons/react`) and the `base-luma` shadcn style — stay consistent with these when adding UI.
 
+**Gotcha:** `base-luma` means components use `@base-ui/react` primitives, not Radix. shadcn registry blocks can still ship Radix leftovers that typecheck but silently break at runtime — e.g. `data-[state=open]:` (use `data-popup-open:`) and `w-(--radix-*-trigger-width)` (use `w-(--anchor-width)`). Grep new component/block files for `radix` after adding them.
+
 `apps/web/next.config.ts` sets `transpilePackages: ["@workspace/ui"]`, which is required for the app to consume the workspace UI package's TypeScript/JSX sources directly (no separate build step for `packages/ui`).
 
 `turbo.json`'s `build` task caches both `.next/**` (apps/web) and `dist/**` (apps/api) outputs.
