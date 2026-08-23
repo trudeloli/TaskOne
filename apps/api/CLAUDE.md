@@ -13,6 +13,8 @@ npx prisma migrate dev --name <change>   # create + apply a migration
 npx prisma generate                       # always run explicitly — see gotcha above
 ```
 
+**Gotcha:** `nest start --watch` can crash on Windows during its own restart cycle — `taskkill` fails to find the old PID, throws uncaught, and the whole dev server dies (port freed, so `curl localhost:8000` just hangs/refuses). Not a code bug: kill whatever's on the port and restart `npm run dev` — `Get-NetTCPConnection -LocalPort 8000 | Select -Expand OwningProcess | % { Stop-Process -Id $_ -Force }`.
+
 ## Auth
 
 `src/auth/auth.ts` exports the `better-auth` server instance — email+password, the `organization` plugin (this is the multi-tenant model: organization = tenant), Prisma adapter — wired into Nest via `@thallesp/nestjs-better-auth`'s `AuthModule.forRoot({ auth })` in `app.module.ts`. Routes mount at `/api/auth/*`. **The global `AuthGuard` protects every route by default** — new controllers/routes need `@AllowAnonymous()` (see `AppController`) to be public, `@OptionalAuth()` for session-if-present, or nothing for session-required. `main.ts` needs `bodyParser: false` in `NestFactory.create()` for this to work.

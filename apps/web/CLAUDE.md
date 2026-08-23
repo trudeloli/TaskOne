@@ -16,6 +16,10 @@ Required env vars (`.env.local`): `NEXT_PUBLIC_API_URL` (the API origin above) a
 
 **`tsconfig.json` sets `declaration: false` / `declarationMap: false`**, overriding the shared `@workspace/typescript-config/base.json`. Even with `noEmit: true`, `tsc` still validates that every exported type can be named for a declaration file — better-auth's inferred client type (with plugins) is too complex, throwing TS2742. Apps don't produce consumable declarations anyway, so this is safe; don't remove the override without checking new complex-inferred-type exports first.
 
+**Gotcha:** dynamic-route `params` (and `searchParams`) are `Promise`s in this version, same as `cookies()`/`headers()` — type them `params: Promise<{ id: string }>` and `await params` inside an `async function Page(...)`.
+
+**Gotcha:** `@phosphor-icons/react`'s default export is client-only (needs React context) — importing an icon into a Server Component (no `"use client"`) throws/breaks unless you use the `@phosphor-icons/react/ssr` subpath instead, e.g. `import { ArrowLeftIcon } from "@phosphor-icons/react/ssr"`.
+
 **Gotcha:** browser-only APIs (`window`, `document`, `localStorage`) called directly in a Client Component's render body — not inside a handler or `useEffect` — crash SSR, since Client Components still render server-side for the initial HTML. `lib/tenant.ts`'s `getTenantSlug()` guards with `typeof window === "undefined"`; reuse that pattern for any new browser-API helper that might get called from a render body, not just event handlers.
 
 better-auth's react client auto-generates a `use${Capitalize(atomKey)}` hook for every atom a plugin exposes — the `organization` plugin's `activeOrganization` atom is `authClient.useActiveOrganization()`, `listOrganizations` is `useListOrganizations()`, etc. No wiring needed; check `node_modules/better-auth/dist/plugins/<plugin>/client.d.mts` for the atom names when adding auth-related UI.
