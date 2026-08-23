@@ -89,6 +89,8 @@ model Organization {
   metadata    String?
   members     Member[]
   invitations Invitation[]
+  tasks       Task[]
+  operations  Operation[]
 
   @@unique([slug])
   @@map("organization")
@@ -102,6 +104,7 @@ model Member {
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   role           String       @default("member")
   createdAt      DateTime
+  assignedTasks  Task[]
 
   @@index([organizationId])
   @@index([userId])
@@ -123,4 +126,77 @@ model Invitation {
   @@index([organizationId])
   @@index([email])
   @@map("invitation")
+}
+
+enum TaskStatus {
+  QUOTE
+  PLANNING
+  DESIGN
+  MAKE
+  HOLD
+  CANCELLED
+  TO_DISPATCH
+  SHIPPING
+  BILLING
+  PENDING
+  COMPLETED
+}
+
+enum OperationState {
+  WAITING
+  ON
+}
+
+enum OperationStatus {
+  HOLD
+  WORK
+  COMPLETED
+}
+
+model Task {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  clientName     String?
+  revision       String?
+  description    String?
+  receptionDate  DateTime?
+  dueDate        DateTime?
+  priority       Int          @default(3)
+  assigneeId     String?
+  assignee       Member?      @relation(fields: [assigneeId], references: [id])
+  status         TaskStatus   @default(QUOTE)
+  qty            Int          @default(1)
+  operations     Operation[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId])
+  @@index([status])
+  @@map("task")
+}
+
+model Operation {
+  id             String          @id @default(uuid())
+  taskId         String
+  task           Task            @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department     String?
+  active         Boolean         @default(false)
+  state          OperationState  @default(WAITING)
+  status         OperationStatus @default(HOLD)
+  name           String
+  description    String?
+  qty            Int             @default(1)
+  startDate      DateTime?
+  dueDate        DateTime?
+  priority       Int?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([organizationId])
+  @@index([taskId])
+  @@map("operation")
 }
