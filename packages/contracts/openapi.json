@@ -32,7 +32,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskEntity"
+                  }
                 }
               }
             }
@@ -56,8 +59,15 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskEntity"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -80,7 +90,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskEntity"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -111,7 +128,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskEntity"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -132,7 +156,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskEntity"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -151,6 +182,118 @@
   "servers": [],
   "components": {
     "schemas": {
+      "TaskAssigneeEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "TaskEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "clientName": {
+            "type": "string",
+            "nullable": true
+          },
+          "revision": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "receptionDate": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "dueDate": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "priority": {
+            "type": "number"
+          },
+          "assigneeId": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "enum": [
+              "QUOTE",
+              "PLANNING",
+              "DESIGN",
+              "MAKE",
+              "HOLD",
+              "CANCELLED",
+              "TO_DISPATCH",
+              "SHIPPING",
+              "BILLING",
+              "PENDING",
+              "COMPLETED"
+            ],
+            "type": "string"
+          },
+          "qty": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "assignee": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskAssigneeEntity"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "organizationId",
+          "name",
+          "clientName",
+          "revision",
+          "description",
+          "receptionDate",
+          "dueDate",
+          "priority",
+          "assigneeId",
+          "status",
+          "qty",
+          "createdAt",
+          "updatedAt",
+          "assignee"
+        ]
+      },
       "CreateTaskDto": {
         "type": "object",
         "properties": {

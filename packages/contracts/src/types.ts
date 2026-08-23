@@ -56,6 +56,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        TaskAssigneeEntity: {
+            id: string;
+            name: string | null;
+        };
+        TaskEntity: {
+            id: string;
+            organizationId: string;
+            name: string;
+            clientName: string | null;
+            revision: string | null;
+            description: string | null;
+            /** Format: date-time */
+            receptionDate: string | null;
+            /** Format: date-time */
+            dueDate: string | null;
+            priority: number;
+            assigneeId: string | null;
+            /** @enum {string} */
+            status: "QUOTE" | "PLANNING" | "DESIGN" | "MAKE" | "HOLD" | "CANCELLED" | "TO_DISPATCH" | "SHIPPING" | "BILLING" | "PENDING" | "COMPLETED";
+            qty: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            assignee: components["schemas"]["TaskAssigneeEntity"] | null;
+        };
         CreateTaskDto: {
             name: string;
             clientName?: string;
@@ -124,7 +150,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["TaskEntity"][];
                 };
             };
         };
@@ -142,11 +168,13 @@ export interface operations {
             };
         };
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TaskEntity"];
+                };
             };
         };
     };
@@ -165,7 +193,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TaskEntity"];
+                };
             };
         };
     };
@@ -184,7 +214,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TaskEntity"];
+                };
             };
         };
     };
@@ -207,7 +239,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TaskEntity"];
+                };
             };
         };
     };

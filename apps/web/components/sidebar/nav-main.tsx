@@ -1,6 +1,7 @@
 "use client"
 
 import { type Icon } from "@phosphor-icons/react"
+import Link from "next/link"
 
 import {
   SidebarGroup,
@@ -27,10 +28,10 @@ export function NavMain({
           <SidebarMenuItem key={item.name}>
             <SidebarMenuButton
               render={
-                <a href={item.url}>
+                <Link href={item.url}>
                   <item.icon />
                   <span>{item.name}</span>
-                </a>
+                </Link>
               }
             />
           </SidebarMenuItem>

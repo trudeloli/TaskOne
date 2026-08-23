@@ -30,8 +30,8 @@ const data = {
   ],
   items: [
     {
-      name: "Design Engineering",
-      url: "#",
+      name: "Tâches",
+      url: "/tasks",
       icon: KanbanIcon,
     },
   ],

@@ -16,6 +16,7 @@ describe("TasksService", () => {
   }
 
   const organizationId = "org-1"
+  const include = { assignee: { include: { user: true } } }
 
   beforeEach(async () => {
     prisma = {
@@ -43,18 +44,36 @@ describe("TasksService", () => {
     expect(prisma.task.findMany).toHaveBeenCalledWith({
       where: { organizationId },
       orderBy: [{ priority: "asc" }, { dueDate: "asc" }],
+      include,
     })
   })
 
+  it("findAll maps the included assignee down to { id, name }", async () => {
+    prisma.task.findMany.mockResolvedValue([
+      {
+        id: "task-1",
+        organizationId,
+        assignee: { id: "member-1", user: { name: "F. Polonia" } },
+      },
+    ])
+
+    const result = await service.findAll(organizationId)
+
+    expect(result[0]?.assignee).toEqual({ id: "member-1", name: "F. Polonia" })
+  })
+
   it("findOne scopes the lookup by organizationId and id", async () => {
-    const task = { id: "task-1", organizationId }
+    const task = { id: "task-1", organizationId, assignee: null }
     prisma.task.findFirst.mockResolvedValue(task)
 
-    await expect(service.findOne(organizationId, "task-1")).resolves.toBe(
-      task
-    )
+    await expect(service.findOne(organizationId, "task-1")).resolves.toEqual({
+      id: "task-1",
+      organizationId,
+      assignee: null,
+    })
     expect(prisma.task.findFirst).toHaveBeenCalledWith({
       where: { id: "task-1", organizationId },
+      include,
     })
   })
 
@@ -68,28 +87,38 @@ describe("TasksService", () => {
 
   it("create always injects the organizationId from the caller, not the DTO", async () => {
     const dto = { name: "New job" }
-    prisma.task.create.mockResolvedValue({ id: "task-1", ...dto })
+    prisma.task.create.mockResolvedValue({
+      id: "task-1",
+      ...dto,
+      assignee: null,
+    })
 
     await service.create(organizationId, dto)
 
     expect(prisma.task.create).toHaveBeenCalledWith({
       data: { ...dto, organizationId },
+      include,
     })
   })
 
   it("update checks tenant-scoped existence before writing", async () => {
-    const existing = { id: "task-1", organizationId }
+    const existing = { id: "task-1", organizationId, assignee: null }
     prisma.task.findFirst.mockResolvedValue(existing)
-    prisma.task.update.mockResolvedValue({ ...existing, name: "Renamed" })
+    prisma.task.update.mockResolvedValue({
+      ...existing,
+      name: "Renamed",
+    })
 
     await service.update(organizationId, "task-1", { name: "Renamed" })
 
     expect(prisma.task.findFirst).toHaveBeenCalledWith({
       where: { id: "task-1", organizationId },
+      include,
     })
     expect(prisma.task.update).toHaveBeenCalledWith({
       where: { id: "task-1" },
       data: { name: "Renamed" },
+      include,
     })
   })
 
@@ -103,7 +132,7 @@ describe("TasksService", () => {
   })
 
   it("remove checks tenant-scoped existence before deleting", async () => {
-    const existing = { id: "task-1", organizationId }
+    const existing = { id: "task-1", organizationId, assignee: null }
     prisma.task.findFirst.mockResolvedValue(existing)
     prisma.task.delete.mockResolvedValue(existing)
 
@@ -111,6 +140,7 @@ describe("TasksService", () => {
 
     expect(prisma.task.delete).toHaveBeenCalledWith({
       where: { id: "task-1" },
+      include,
     })
   })
 })
