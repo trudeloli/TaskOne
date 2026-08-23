@@ -1,0 +1,20 @@
+{
+  "name": "@workspace/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "license": "PROPRIETARY",
+  "scripts": {
+    "pull:openapi": "node scripts/fetch-openapi.mjs",
+    "generate": "npm run pull:openapi && openapi-typescript openapi.json -o src/types.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@workspace/typescript-config": "*",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5"
+  },
+  "exports": {
+    "./types": "./src/types.ts",
+    "./openapi.json": "./openapi.json"
+  }
+}

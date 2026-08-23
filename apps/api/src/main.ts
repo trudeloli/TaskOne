@@ -1,6 +1,8 @@
 import { NestFactory } from "@nestjs/core"
+import { ValidationPipe } from "@nestjs/common"
 import { AppModule } from "./app.module"
 import { auth } from "./auth/auth"
+import { setupSwagger } from "./swagger"
 
 function isTrustedOrigin(origin: string, patterns: string[]) {
   return patterns.some((pattern) => {
@@ -17,6 +19,8 @@ function isTrustedOrigin(origin: string, patterns: string[]) {
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bodyParser: false })
 
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }))
+
   const trustedOrigins = Array.isArray(auth.options.trustedOrigins)
     ? auth.options.trustedOrigins
     : []
@@ -31,6 +35,8 @@ async function bootstrap() {
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   })
+
+  setupSwagger(app)
 
   app.enableShutdownHooks()
   await app.listen(process.env.PORT ?? 8000)
